@@ -30,13 +30,14 @@ function pushFeed(text, color) {
   if (game.feed.length > 6) game.feed.pop();
 }
 
-function hitSfx(move) {
+function hitSfx(move, att) {
   if (move.hitSound) playSfx(move.hitSound);                                                  // optional per-move override
-  else if (move.weapon === 'knife' || move.weapon === 'machete' || move.weapon === 'saw') playSfx(move.hitstop >= CFG.HITSTOP_ENDER ? 'stab_heavy' : 'stab_light');   // blades/teeth: heavy stab vs little stab
-  else if (move.hitstop >= CFG.HITSTOP_ENDER) playSfx(move.kind === 'kick' ? 'hit_heavy2' : 'hit_heavy');   // heavy KICKS = flesh impact, heavy PUNCHES = power punch (variety — hit_heavy was overused)
-  else if (move.hitstop >= CFG.HITSTOP_MED) playSfx('hit_med');
-  else playSfx('hit_light');
-  if (move.staminaDrain) playSfx('body_blow');
+  else if (move.weapon === 'saw') playSfx(move.hitstop >= CFG.HITSTOP_ENDER ? 'saw_hit' : 'saw_bite');   // one big swing, or tooth after tooth
+  else if (move.weapon === 'knife' || move.weapon === 'machete') playSfx(move.hitstop >= CFG.HITSTOP_ENDER ? 'stab_heavy' : 'stab_light');   // blades: heavy stab vs little stab
+  else if (move.hitstop >= CFG.HITSTOP_ENDER) hitAs(att, move.kind === 'kick' ? 'hit_heavy2' : 'hit_heavy');   // heavy KICKS = flesh impact, heavy PUNCHES = power punch (variety — hit_heavy was overused)
+  else if (move.hitstop >= CFG.HITSTOP_MED) hitAs(att, 'hit_med');
+  else hitAs(att, 'hit_light');
+  if (move.staminaDrain) hitAs(att, 'body_blow');
 }
 
 // The cannon round resolves through the same rules as a melee hit.
@@ -310,7 +311,7 @@ function landAttack(att, vic, move, game, sourceX, contactPoint) {
     if (cpw === 2) spawnBlood(contactPoint.x, contactPoint.y, away, CFG.HEAVY_BLOOD, 2);   // heavy → chunky globs
     else if (move.weapon === 'knife' || move.weapon === 'machete' || move.weapon === 'saw' || cpw === 1) spawnBlood(contactPoint.x, contactPoint.y, away, 9, 1);
     else spawnBlood(contactPoint.x, contactPoint.y, away, 5, 0);   // light → fine spray
-    hitSfx(move);
+    hitSfx(move, att);
     pushFeed(move.label || MOVE_LABELS[move.anim] || move.anim, att.color);
     if (vic.hp <= 0) { vic.hp = 0; vic.inClinch = false; att.inClinch = false; vic.setLaunched(away * 5, -10, true); }
     return;
@@ -460,7 +461,7 @@ function landAttack(att, vic, move, game, sourceX, contactPoint) {
   else if (move.weapon === 'knife' || move.weapon === 'machete' || move.weapon === 'saw') spawnBlood(contactPoint.x, contactPoint.y, away, 12, 1);   // a blade cut always draws blood (teeth too)
   else if (pw === 1) spawnBlood(contactPoint.x, contactPoint.y, away, 9, 1);
   else spawnBlood(contactPoint.x, contactPoint.y, away, 5, 0);   // light hit → small fine spray
-  hitSfx(move);
+  hitSfx(move, att);
   pushFeed(move.label || MOVE_LABELS[move.anim] || move.anim, att.color);
 
   if (live && !att.pendingFinish && kitHit(att, vic, move, game, away, contactPoint)) return;

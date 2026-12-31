@@ -95,7 +95,7 @@ function runExecution(game) {
     game.hitstop = CFG.HITSTOP_ENDER;
     game.shake = CFG.SHAKE_HEAVY + 4;
     spawnSpark(vic.x, CFG.FLOOR_Y - 120, 'hit');
-    playSfx('exec_blast');
+    hitAs(att, 'exec_blast');
     pushFeed('EXECUTED.', '#ff5252');
   }
 }
@@ -137,7 +137,7 @@ function runCounter(game) {
     spawnSpark(vic.x - att.facing * 16, CFG.FLOOR_Y - 110, 'hit');
     spawnSpark(vic.x - att.facing * 4, CFG.FLOOR_Y - 130, 'parry');   // gold accent — it's special
     playSfx('counter_hit');
-    playSfx('hit_heavy');
+    hitAs(att, 'hit_heavy');
     pushFeed(`COUNTER ${MOVE_LABELS[move.anim] || move.anim} — ${dmg}!`, '#ffe082');
     vic.setLaunched(att.facing * CFG.COUNTER_LAUNCH_VX, CFG.COUNTER_LAUNCH_VY, true);
     vic.noTech = vic.hp <= 0;                 // a non-lethal counter IS techable (back-roll/kip-up on landing); only a LETHAL counter can't be teched out of
@@ -265,8 +265,8 @@ function runGroundPoundCine(game, ex) {
       spawnBlood(vic.x + att.facing * 26, CFG.FLOOR_Y - 34, att.facing, 4);
       game.shake = Math.max(game.shake, 4);
       game.hitstop = Math.max(game.hitstop, CFG.HITSTOP_LIGHT);
-      playSfx('hit_med');
-      playSfx('body_blow');
+      hitAs(att, 'hit_med');
+      hitAs(att, 'body_blow');
       if (vic.hp <= 0) {   // a hammerfist FINISHED them → dismount + KO (logicStep's KO block fires next frame)
         vic.hp = 0;
         att.setState(att.stamina <= 0 ? 'gassed' : 'idle');
@@ -317,7 +317,7 @@ function sawHoldOnBlade(att, vic) {
 // The victim MASHES to shove him off early (same feel/mechanics as the GP mash-out).
 function runChainsawCine(game, ex) {
   const { att, vic } = ex;
-  sawHoldOnBlade(att, vic);   // held on the blade (wall-safe)
+  sawHoldOnBlade(att, vic); holdSfx('chainsaw_loop', { x: att.x, vol: 0.55 });   // held on the blade (wall-safe)
   vic.y = CFG.FLOOR_Y;
   // MASH OUT: fresh presses build escape — shove him off, deny the remaining teeth.
   if (ex.f > CFG.SAW_GRAB_FRAMES && vic.hp > 0) {
@@ -364,7 +364,7 @@ function runChainsawCine(game, ex) {
     const heldUp = att.pad.held.up;   // UP = ripped skyward: he keeps them, and the juggle is his
     const heldBack = !heldUp && (att.facing === 1 && att.pad.held.left) || (att.facing === -1 && att.pad.held.right);
     att.setState(att.stamina <= 0 ? 'gassed' : 'idle');
-    if (heldUp) { show(att, null, 'massacre', 7, { keep: 18 }); vic.setLaunched(att.facing * 2, -17, true); cutLine(att.x, CFG.FLOOR_Y - 100, att.facing, 60, 84, 1.3, -1.4, 14, '#ff8a1e'); spawnBlood(vic.x, CFG.FLOOR_Y - 120, 0, 26, 2); playSfx('saw_bite'); pushFeed('RIPPED SKYWARD!', att.color); }
+    if (heldUp) { show(att, null, 'massacre', 7, { keep: 18 }); vic.setLaunched(att.facing * 2, -17, true); cutLine(att.x, CFG.FLOOR_Y - 100, att.facing, 60, 84, 1.3, -1.4, 14, '#ff8a1e'); spawnBlood(vic.x, CFG.FLOOR_Y - 120, 0, 26, 2); playSfx('chainsaw_rip'); pushFeed('RIPPED SKYWARD!', att.color); }
     else if (heldBack) {
       // corner case: no room behind him → he steps FORWARD by the shortfall so the toss still SWITCHES
       // sides (else the victim spawns in the wall, clamps onto his x, and separateBodies' P1/P2 slot
@@ -1090,7 +1090,7 @@ function resetRound(keepMeter) {
   if (keepMeter) game.fighters.forEach((f, i) => { f.meter = meters[i]; });
   Projectiles.length = 0;
   Particles.length = 0;
-  Slashes.length = 0; Scenery.length = 0; game.sil = null; game.lens = null; stopSfx('minigun_fire_loop', 0.01); stopSfx('chainsaw_rev', 0.05);
+  Slashes.length = 0; Scenery.length = 0; game.sil = null; game.lens = null; stopSfx('minigun_fire_loop', 0.01); stopSfx('chainsaw_loop', 0.05);
   FloatTexts.length = 0;
   clearStains();   // fresh arena each round (clears decals + the ring-buffer cursor)
   Heads.length = 0;   // clear severed heads

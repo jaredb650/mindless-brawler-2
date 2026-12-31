@@ -85,7 +85,7 @@ const FINISH = {
     after(att, vic, game, d) { vic.receiveSpike(CFG.AXEKICK_SPIKE_VY, d, game); } },
   lightsout: { label: 'LIGHTS OUT!!', col: '#ff5a2a', sfx: 'body_blow', blows: [[7, 'shovelhook', -1, 0, 16], [15, 'checkhook', -1, 0, 16], [22, 'shovelhook', -1, 0, 16], [29, 'risinghook', -1, 0, 20]], last: [52, 'goverhand', -1, 0, 66], cue: 'lights_out_hook', dizzy: true,
     after(att, vic, game, d) { vic.setLaunched(d * 13, -8, true); } },
-  butcher: { label: "BUTCHER'S BILL!!", col: '#ff8a1e', sfx: 'stab_heavy', blows: [[10, 'machete', -1, 0, 40], [26, 'machete2', -1, 0, 40]], last: [50, 'ripperupper', -1, 0, 76], cue: 'saw_bite', gore: true,
+  butcher: { label: "BUTCHER'S BILL!!", col: '#ff8a1e', sfx: 'stab_heavy', blows: [[10, 'machete', -1, 0, 40], [26, 'machete2', -1, 0, 40]], last: [50, 'ripperupper', -1, 0, 76], cue: 'chainsaw_rip', gore: true,
     after(att, vic, game, d) { vic.setLaunched(d * 3, -16, true); for (const k of [-1, 0, 1]) spawnBlood(vic.x, CFG.FLOOR_Y - 120, k, 18, 2); } },
 };
 function startFinish(att, vic, game, name) {
@@ -108,6 +108,6 @@ function runFinish(game, ex) {
   if (i < 0 || n !== all[i][0]) return;
   const h = vic.y - 92, cut = (w, len) => (F.gore || F === FINISH.ascension) ? cutLine(att.x, h + 6, att.facing, D(front(att, b[1], H)), 44, i % 2 ? 1.3 : -2.2, i % 2 ? -1.1 : 0.6, w, F.col) : punchLine(att.x, h + 8, vic.x + att.facing * len, h, w, F.col);
   if (next) { tap(ex, game, b[4], up || F.gore ? 5 : 4, F.sfx, h); cut(9, 24); game.shake = Math.max(game.shake, 5 + i); if (F.gore) spawnBlood(vic.x, h, d, 20, 2); else if (F === FINISH.ascension) pillar(vic.x, 8 + i * 3, 14, F.col, null, true); return; }
-  ex.dark = null; cut(17, 50); finalBlow(ex, game, data.dead ? 9999 : b[4], { freeze: 10, slow: 14, sil: F.col, sfx: F.cue, y: h, after: 20 }); playSfx('hit_heavy'); F.after(att, vic, game, d); if (vic.hp <= 0) vic.noTech = true;
+  ex.dark = null; cut(17, 50); finalBlow(ex, game, data.dead ? 9999 : b[4], { freeze: 10, slow: 14, sil: F.col, sfx: F.cue, y: h, after: 20 }); hitAs(att, 'hit_heavy'); F.after(att, vic, game, d); if (vic.hp <= 0) vic.noTech = true;
 }
 SUPER_CINE.finish = runFinish;   // main.js CINE_RUN

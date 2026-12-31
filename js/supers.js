@@ -11,7 +11,7 @@ const STRIKE = {
   tango:     { reach: 154, lunge: 70,  clip: 'witch',     t: [3, 3.4, 4, 4.99], arc: 'lance', col: '#a65cff', col2: '#e0b8ff', w: 11, y: -60, sfx: 'stab_heavy', start: (a, v, g) => startTango(a, v, g) },
   judgment:  { reach: 198, lunge: 20,  clip: 'judgment',  t: [1, 3.99, 4, 5.99], arc: 'sweep', col: '#ffc22e', col2: '#fff0b0', w: 16, y: -56, sfx: 'staff_air_cut', start: (a, v, g) => startJudgment(a, v, g) },
   hundred:   { reach: 118, lunge: 130, clip: 'hundred',   t: [1, 3.99, 4, 4.99], arc: 'lance', col: '#ff5a2a', col2: '#ffc22e', w: 12, y: -72, sfx: 'whoosh_heavy', start: (a, v, g) => startHundred(a, v, g) },
-  massacre:  { reach: 176, lunge: 110, clip: 'massacre',  t: [1, 3.99, 4, 5.99], arc: 'sweep', col: '#ff8a1e', col2: '#ffd24a', w: 15, y: -52, sfx: 'chainsaw_rev', armor: true, start: (a, v, g) => startMassacre(a, v, g) },
+  massacre:  { reach: 176, lunge: 110, clip: 'massacre',  t: [1, 3.99, 4, 5.99], arc: 'sweep', col: '#ff8a1e', col2: '#ffd24a', w: 15, y: -52, sfx: 'whoosh_heavy', call: 'chainsaw_start', armor: true, start: (a, v, g) => startMassacre(a, v, g) },
   graveyard: { reach: 118, lunge: 80,  clip: 'graveyard', t: [1, 3.99, 4, 4.99], arc: 'grab',  col: '#9fe05a', col2: '#e0ffb0', w: 8,  y: -54, sfx: 'whoosh_heavy', start: (a, v, g) => startGraveyard(a, v, g) },
 };
 const SAFE_STATES = new Set(['downed', 'fallheavy', 'getup']);   // nobody is dug up off the floor by one of these
@@ -23,6 +23,7 @@ function strikeSuper(f, opp, game) {
     const room = opp.isAirborne() ? Infinity : (opp.x - f.x) * d - 62;
     f.x = cineClampX(f.x + d * Math.max(0, Math.min(S.lunge / 6, room))); if (t === -5) spawnDust(f.x, CFG.FLOOR_Y, 6);
   }
+  if (S.call && f.f === 1) playSfx(S.call, { x: f.x });
   if (t === 0) { playSfx(S.sfx, { x: f.x }); game.shake = Math.max(game.shake, CFG.SHAKE_LIGHT); }
   if (t >= 0 && t < CFG.STRIKE_LIVE && opp.hp > 0 && opp.invuln <= 0 && !SAFE_STATES.has(opp.state)) {
     const box = { x: d > 0 ? f.x : f.x - S.reach, y: CFG.FLOOR_Y - 140, w: S.reach, h: 110 };
@@ -82,13 +83,13 @@ function openCine(kind, att, vic, game, data) {
   show(vic, game.cine, 'hit', 1.6, { stop: game.frame + 14 });
   vic.sideSpikeFrames = 0; vic.pendingElectric = 0; vic.electrified = 0; vic.wallSpiked = false; vic.noTech = false;
   game.hitstop = Math.max(game.hitstop, CFG.CINE_CONTACT); game.shake = Math.max(game.shake, CFG.SHAKE_HEAVY); game.flash = Math.max(game.flash, 6); game.flashMax = Math.max(game.flashMax, 6);
-  spawnSpark(vic.x - att.facing * 14, CFG.FLOOR_Y - 100, 'hit', 2); playSfx('letterbox_snap'); playSfx('hit_heavy');
+  spawnSpark(vic.x - att.facing * 14, CFG.FLOOR_Y - 100, 'hit', 2); playSfx('letterbox_snap'); hitAs(att, 'hit_heavy');
   return game.cine;
 }
 // one hit inside a sequence; it never kills before the last one
 function tap(ex, game, dmg, stop, sfx, y) {
   const { att, vic, data } = ex; vic.hp = Math.max(1, vic.hp - dmg); vic.hitFlash = CFG.HIT_FLASH; game.hitstop = Math.max(game.hitstop, stop); data.last = ex.f;
-  spawnSpark(vic.x - att.facing * 10, y == null ? vic.y - 95 + rnd(-24, 24) : y, 'hit', 0); if (sfx) playSfx(sfx, { x: vic.x });
+  spawnSpark(vic.x - att.facing * 10, y == null ? vic.y - 95 + rnd(-24, 24) : y, 'hit', 0); if (sfx) hitAs(att, sfx, { x: vic.x });
 }
 // the blow it was all for: a frozen beat as black figures on one colour, then slow motion. The victim is free from here on; `after` ticks later so is everyone else
 function finalBlow(ex, game, dmg, o) {
@@ -178,7 +179,7 @@ const BITES = [7, 21, 33, 43, 51, 57, 62, 66];
 function startMassacre(att, vic, game) { openCine('massacre', att, vic, game, { at: null, ax: att.x }); pushFeed('CHAINSAW MASSACRE!!', att.color); }
 function runMassacre(game, ex) {
   const { att, vic, data } = ex, n = ex.f, d = data.d, F = CFG.FLOOR_Y, gap = front(att, 'massacre', 5) - 4; if (letGo(ex, game)) return;
-  vic.y = F; const wall = d > 0 ? CFG.WALL_R - 34 : CFG.WALL_L + 34; holdSfx('chainsaw_rev', { x: att.x, vol: 0.5 });
+  vic.y = F; const wall = d > 0 ? CFG.WALL_R - 34 : CFG.WALL_L + 34; holdSfx('chainsaw_loop', { x: att.x, vol: 0.6 });
   const spray = k => { for (let i = 0; i < k; i++) particle({ x: vic.x - d * 6, y: F - rnd(82, 100), vx: -d * rnd(3, 12), vy: rnd(-10, 2), life: rnd(8, 18), color: pickOne(FIRE), kind: 'streak', grav: 0.4 }); spawnBlood(vic.x, F - 90, rnd(-1, 1) > 0 ? d : -d, 1, 0); };
   if (data.at == null) {
     vic.x += d * Math.min(27, 9 + n * 2.2); att.x = n < 6 ? TO(n, 0, 6, data.ax, vic.x - d * gap) : vic.x - d * gap; ex.back = rushSide(d, '#a5581e'); ex.cam = { z: 3, on: 'mid', dx: 26, k: 0.4 }; if (n % 2) { spray(2); spawnDust(att.x, F, 2); }
@@ -192,8 +193,8 @@ function runMassacre(game, ex) {
     if (i >= 0 && m === BITES[i]) { tap(ex, game, CFG.MASSACRE_BITE, 2, 'saw_bite', F - 90); spray(9); spawnBlood(vic.x, F - 92, -d, 9); game.shake = Math.max(game.shake, 6 + i); if (i % 2) spawnStain(wall + d * 4, F - rnd(70, 170), true); } return;
   }
   ex.dark = 0.85; att.x = wall - d * TO(m, 70, 79, gap, Math.max(gap, front(att, 'massacre', 7) + 26)); show(att, ex, 'massacre', 6, { dy: TO(m, 70, 78, 0, 5) }); show(vic, ex, 'hit', 5); if (m < 80) return;
-  show(att, ex, 'massacre', 7); ex.dark = null; stopSfx('chainsaw_rev', 0.05);
-  finalBlow(ex, game, CFG.MASSACRE_FINISH, { freeze: 10, slow: 26, sil: '#ff8a1e', sfx: 'hit_heavy2', y: F - 120, after: 34 }); playSfx('saw_bite'); cutLine(att.x, F - 110, d, 78, 92, 1.3, -1.45, 17, '#ff8a1e'); spawnBlood(vic.x, F - 120, -d, 40); spawnBlood(vic.x, F - 130, 0, 24);
+  show(att, ex, 'massacre', 7); ex.dark = null; stopSfx('chainsaw_loop', 0.05);
+  finalBlow(ex, game, CFG.MASSACRE_FINISH, { freeze: 10, slow: 26, sil: '#ff8a1e', sfx: 'hit_heavy2', y: F - 120, after: 34 }); playSfx('chainsaw_rip'); cutLine(att.x, F - 110, d, 78, 92, 1.3, -1.45, 17, '#ff8a1e'); spawnBlood(vic.x, F - 120, -d, 40); spawnBlood(vic.x, F - 130, 0, 24);
   vic.x = wall - d * 6; att.x = wall - d * Math.max(gap, front(att, 'massacre', 7) + 26); vic.setLaunched(-d * 0.6, -19, true); vic.noTech = true; pushFeed('RIPPED!!', att.color); ex.cam = { z: 2, on: 'mid', k: 0.12 };
 }
 

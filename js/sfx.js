@@ -53,7 +53,8 @@ const SFX = {
   // MULTI-FILE VARIANTS: name → count. With hit_heavy: 3, playSfx('hit_heavy') picks
   // hit_heavy_1..3 at random (never the same one twice in a row). A variant file that's
   // missing falls back to the base name. Throttle + voice cap act on the BASE name.
-  variants: {   // the sounds added for silent moments; every original plays its one original file
+  variants: {   // the sounds added for silent moments, GIIIOOO's fists and the chainsaw; every original plays its one original file
+    gio_light: 6, gio_med: 5, gio_heavy: 4, gio_body: 3, hundred_hands_slap: 6, chainsaw_rev: 3, saw_hit: 4, saw_bite: 4,
     banner_slam: 2, clock_tick: 2, crouch: 2, getup_push: 2, grenade_bounce: 3, head_bounce: 2, kipup: 2, ko_f: 2, ko_m: 2, land: 4, land_heavy: 3, roll: 3, run_step: 4, settle: 3, step: 5, struggle: 3, tally: 2, text_pop: 3, text_slam: 3, turn: 2,
   },
   // STAND-INS for names with no file AND no synth recipe: play these existing samples
@@ -100,7 +101,7 @@ const SOUND_MANIFEST = {
   voice:     ['grunt_1', 'grunt_2', 'fgrunt_1', 'fgrunt_2', 'fgrunt_3'],
   swings:    ['whoosh_light', 'whoosh_heavy', 'fly_takeoff'],
   movement:  ['jump', 'dash', 'getup', 'tech', 'swipe'],
-  grapples:  ['throw_grab', 'throw_slam', 'clinch_break', 'chainsaw_rev'],
+  grapples:  ['throw_grab', 'throw_slam', 'clinch_break', 'chainsaw_start', 'chainsaw_loop', 'chainsaw_rip'],
   arsenal:   ['glass_break', 'grenade_launcher', 'rocket_fire'],
   stamina:   ['gassed'],
   crumple:   ['crumple', 'buckle'],
@@ -112,8 +113,8 @@ const SOUND_MANIFEST = {
               'overdrive_discharge', 'arc_blink', 'katana_redline', 'flatline_contact', 'andromeda_super_call', 'minigun_spin_up', 'minigun_fire_loop',
               'minigun_spin_down', 'witch_time_fracture', 'glass_step', 'tango_double_tap', 'xamora_super_call', 'staff_air_cut', 'wing_burst',
               'lantern_comet', 'ascension_crown', 'wrath_meteor_rain', 'judgment_column', 'seraph_orbit', 'giiiooo_super_call', 'weave_slip',
-              'hype_armed', 'knockout_blow', 'hundred_hands_slap', 'lights_out_hook', 'blackwill_super_call', 'hellfire_ignite', 'grenade_punt',
-              'chain_hook_cast', 'chain_hook_yank', 'saw_bite', 'graveyard_fall', 'graveyard_crater'],   // one per special moment, made by art/tools/cues.py
+              'hype_armed', 'knockout_blow', 'lights_out_hook', 'blackwill_super_call', 'hellfire_ignite', 'grenade_punt',
+              'chain_hook_cast', 'chain_hook_yank', 'graveyard_fall', 'graveyard_crater'],   // one per special moment, made by art/tools/cues.py
   added:     ['ann_choose', 'ann_final_round', 'ann_flawless', 'ann_round_1', 'ann_round_2', 'ann_round_3', 'ann_round_4', 'ann_round_5', 'ann_tie', 'ann_time', 'ann_winner', 'aura_off', 'combo_end', 'fire_loop', 'fuse_tick', 'low_hp', 'pause_in', 'results_in', 'round_win', 'slider', 'time_resume', 'toast', 'wing_glide'],   // moments that used to be silent (js/cues.js)
   match:     ['fight_start', 'ko', 'ko_freeze'],
   ui:        ['ui_move', 'ui_confirm', 'ui_back', 'char_select'],
@@ -427,7 +428,7 @@ function _playAlias(name, opts, t0) {
       if (a.vol != null) o.vol = (o.vol != null ? o.vol : 1) * a.vol;
       if (a.pitch != null) o.pitch = a.pitch;
     }
-    _playBase(an, o, t0);
+    _playResolved(an, o, t0);
   }
 }
 
@@ -476,6 +477,9 @@ function holdSfx(name, opts) {
 }
 function stopSfx(name, fade) { if (SFX.held && SFX.held[name]) { clearTimeout(SFX.held[name]); delete SFX.held[name]; } for (const v of SFX.live) if (v.name === name && !v.done) _sfxStopVoice(v, fade || 0.02); }
 
+// A blow by `att`: a fighter can have their own sound for it (char.sounds), everybody else plays the shared one.
+function hitAs(att, name, opts) { playSfx((att.char.sounds && att.char.sounds[name]) || name, opts); }
+
 // Call on the first user gesture (keydown in input.js; pointer/touch below): resumes
 // the context and PRE-DECODES every sound so the first real play is instant + audible.
 function unlockAudio() {
@@ -501,7 +505,8 @@ function _execPunchAlias() {
   const g = _sfxGame(), ex = g && g.execution;
   const grab = (typeof EXEC_GRAB !== 'undefined') ? EXEC_GRAB : 20, flurry = (typeof EXEC_FLURRY !== 'undefined') ? EXEC_FLURRY : 72;
   const t = ex ? _clamp01((ex.f - grab) / flurry) : 1;
-  return [{ name: t > 0.55 ? 'hit_heavy2' : 'hit_med', vol: 0.7 + 0.3 * t }];
+  const own = (ex && ex.att.char.sounds) || {}, n = t > 0.55 ? 'hit_heavy2' : 'hit_med';
+  return [{ name: own[n] || n, vol: 0.7 + 0.3 * t }];
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -601,21 +606,6 @@ const SFX_SYNTH = {
       const ft = t - 0.05;
       if (ft > 0) v += 0.32 * Math.min(1, ft / 0.01) * (ft > 1.4 ? Math.max(0, 1 - (ft - 1.4) / 0.4) : 1) * (Math.sin(SFX_TAU * 1000 * ft) + 0.12 * Math.sin(SFX_TAU * 3000 * ft));
       o[i] = v;
-    }
-  } },
-  // CHAINSAW: a rising two-stroke engine (driven saw, AM'd by the firing rate) + chain hiss.
-  chainsaw_rev: { dur: 0.5, peak: 0.6, seed: 3, fill(o, sr, n, rnd) {
-    const bp = _dspBiquad('bp', sr).set(2000, 1.2), lp = _dspBiquad('lp', sr).set(3800, 0.7);
-    let ph = 0, lph = 0;
-    for (let i = 0; i < n; i++) {
-      const t = i / sr, k = Math.min(1, t / 0.45);
-      const f = 60 + 80 * Math.pow(k, 0.7);
-      ph += f / sr; lph += (f * 0.35) / sr;
-      const am = 0.55 + 0.45 * Math.tanh(4 * Math.sin(SFX_TAU * lph));
-      const eng = Math.tanh(2.5 * (_dspSaw(ph) + 0.5 * _dspSaw(ph * 2.01)));
-      const hiss = bp.run(rnd() * 2 - 1) * 0.6;
-      const env = Math.min(1, t / 0.02) * Math.min(1, (0.5 - t) / 0.06);
-      o[i] = lp.run((eng * 0.8 + hiss) * am) * env;
     }
   } },
   // MOLOTOV: a high glass shatter (HP noise + random pings) over a low fire 'whoomp'.

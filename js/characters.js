@@ -554,6 +554,7 @@ CHARACTERS.giiiooo = {
   hype: true,                            // five different moves landed and the next big one is a KNOCKOUT BLOW (js/kits.js)
   rekka: { trigger: 'footjab', steps: ['footjab', 'footjab2', 'footjab3'] },   // K-K-K = SHIN RAIN
   grunts: ['grunt_1', 'grunt_2'],
+  sounds: { hit_light: 'gio_light', hit_med: 'gio_med', hit_heavy: 'gio_heavy', hit_heavy2: 'gio_heavy', body_blow: 'gio_body', exec_blast: 'lights_out_hook' },   // his fists do not sound like anybody else's (hitAs, js/sfx.js)
   dmgMult: 1.0,                          // tiny numbers are baked into his own moves (no inherited-kit multiplier trap)
   dmgScalePerHit: 0.08, minDmgScale: 0.45,   // volume is his whole game — strings keep value a bit longer
   meterMult: 2.0,                        // the meter is the kill condition: it fills FAST

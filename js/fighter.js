@@ -400,7 +400,7 @@ class Fighter {
       this.reversalWhiff = false;
       return;
     }
-    playSfx(name === 'chainhook' ? 'chain_hook_cast' : mv.weapon === 'staff' ? 'staff_air_cut' : mv.heavy ? 'whoosh_heavy' : 'whoosh_light');
+    playSfx(name === 'chainhook' ? 'chain_hook_cast' : mv.weapon === 'staff' ? 'staff_air_cut' : mv.heavy ? 'whoosh_heavy' : 'whoosh_light'); if (mv.weapon === 'saw') playSfx('chainsaw_rev', { x: this.x });
     this.reversalWhiff = false;   // set true only by the wakeup-reversal path, right after this returns
   }
 
@@ -1303,7 +1303,7 @@ class Fighter {
         if (this.moveName === 'sawswing' && this.f === mv.startup && this.pad.held.kick && this.cook < CFG.SAW_REV_MAX) {
           this.f--; this.cook++;
           if (this.cook % 8 === 0) { spawnSpark(this.x + this.facing * 12, this.y - CFG.BODY_H - 24, 'hit', 0); game.shake = Math.max(game.shake, 1.5); }
-          if (this.cook % 14 === 1) playSfx('chainsaw_rev');
+          holdSfx('chainsaw_loop', { x: this.x, vol: 0.7 });
         }
         // CRESCENT SLAM: power gathers on the raised spear during the windup; a WHIFFED slam erupts the
         // GROUND on impact → an AoE shockwave that knocks nearby foes back (direct hits go through landAttack).
